@@ -1,6 +1,6 @@
-import {useCallback, useEffect, useState, type ComponentProps, type ReactNode} from "react";
+import {useCallback, useEffect, useState, type ComponentProps, type ReactNode, type Ref} from "react";
 import {ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle} from "react-native";
-import {Map} from "@maplibre/maplibre-react-native";
+import {Map, type MapRef} from "@maplibre/maplibre-react-native";
 import {MaterialIcons} from "@expo/vector-icons";
 import {AppText as Text} from "../ui/AppText";
 import {useStrings} from "../../context/LanguageContext";
@@ -13,6 +13,7 @@ type Props = MapProps & {
   children?: ReactNode;
   fallbackStyle?: StyleProp<ViewStyle>;
   probe?: () => Promise<boolean>;
+  mapRef?: Ref<MapRef>;
 };
 
 export default function MapSurface({
@@ -20,6 +21,7 @@ export default function MapSurface({
   children,
   fallbackStyle,
   probe: probeOverride,
+  mapRef,
   onDidFailLoadingMap,
   onDidFinishLoadingStyle,
   ...rest
@@ -80,6 +82,7 @@ export default function MapSurface({
     <View style={[styles.wrap, style, fallbackStyle]}>
       <Map
         {...rest}
+        ref={mapRef}
         key={retryKey}
         style={StyleSheet.absoluteFill}
         onDidFailLoadingMap={(event) => {

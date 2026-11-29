@@ -23,3 +23,5 @@ yarn-error.*
 *.keystore
 *.jks
 .env
+
+modules/watch-bridge/android/build/

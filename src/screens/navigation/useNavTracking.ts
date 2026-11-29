@@ -2,7 +2,7 @@ import {useEffect, useMemo, useRef, useState, type MutableRefObject} from "react
 import {AppState} from "react-native";
 import * as Location from "expo-location";
 import * as Speech from "expo-speech";
-import {type CameraRef} from "@maplibre/maplibre-react-native";
+import {type CameraRef, type MapRef} from "@maplibre/maplibre-react-native";
 import {safeCameraCall} from "../../components/map/safeCamera";
 import {findRoute, isFlagWarning, isHazardZone, isWidthBlock, type FlagWarning, type RouteOption} from "../../api/routes";
 import {reverseLabel} from "../../api/places";
@@ -44,6 +44,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
   stepProg: number[];
   arrowRotate: number;
   cameraRef: MutableRefObject<CameraRef | null>;
+  mapRef: MutableRefObject<MapRef | null>;
   next: {kind: string; street: string | undefined; toGo: number} | null;
   speedKmh: number | null;
   onRegionChanging: (e: unknown) => void;
@@ -97,6 +98,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
   const streetsRef = useRef<Record<number, string>>({});
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cameraRef = useRef<CameraRef | null>(null);
+  const mapRef = useRef<MapRef | null>(null);
   const followingRef = useRef(true);
   const lastCmdRef = useRef(0);
   const seedPendingRef = useRef(false);
@@ -659,6 +661,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
     stepProg,
     arrowRotate,
     cameraRef,
+    mapRef,
     next: next ? {kind: next.kind, street: nextStreet, toGo: nextToGo} : null,
     speedKmh,
   onRegionChanging,

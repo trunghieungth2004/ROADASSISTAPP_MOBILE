@@ -21,6 +21,7 @@ import {themeForMode, darkTheme, lightTheme} from "../theme";
 import type {Strings} from "../i18n/en";
 import {useNavVoice} from "./navigation/useNavVoice";
 import {useNavTracking} from "./navigation/useNavTracking";
+import {useWatchBridge} from "./navigation/useWatchBridge";
 import {distBetween, formatDist, turnLabel} from "./navigation/navUtils";
 import {clearNavShade, updateNavShade} from "../services/navShade";
 import NavMapView from "./navigation/NavMapView";
@@ -144,6 +145,7 @@ function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, wid
   const confirmSnackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aliveRef = useRef(true);
   const nav = useNavTracking({token, lang, t, dest, stops, width, vehicleType, initialRoute, seed, speak: voice.speak, resolveVoice: voice.resolveVoice});
+  useWatchBridge({nav, voice, t, onExit});
   const startCoord = initialRoute.geometry.coordinates[0];
   const initialCenter: [number, number] = startCoord ? [startCoord[0], startCoord[1]] : [seed.lng, seed.lat];
   const [listOpen, setListOpen] = useState(false);
@@ -533,6 +535,7 @@ function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, wid
         initialCenter={initialCenter}
         arrowRotate={nav.arrowRotate}
         cameraRef={nav.cameraRef}
+        mapRef={nav.mapRef}
         traveled={nav.traveled}
         remaining={nav.remaining}
         highlight={nav.preview?.highlight ?? nav.hazardFocus?.highlight ?? null}

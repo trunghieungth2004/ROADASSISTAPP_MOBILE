@@ -2,7 +2,7 @@ import type {RefObject} from "react";
 import {useMemo} from "react";
 import {StyleSheet} from "react-native";
 import {useAppMode} from "../../context/ThemeContext";
-import {Camera, Images, GeoJSONSource, type CameraRef} from "@maplibre/maplibre-react-native";
+import {Camera, Images, GeoJSONSource, type CameraRef, type MapRef} from "@maplibre/maplibre-react-native";
 import MapSurface from "../../components/map/MapSurface";
 import StyledLayer from "../../components/map/StyledLayer";
 import {requireMapStyle} from "../../map/style";
@@ -21,6 +21,7 @@ type Props = {
   initialCenter: [number, number];
   arrowRotate: number;
   cameraRef: RefObject<CameraRef | null>;
+  mapRef: RefObject<MapRef | null>;
   traveled: [number, number][];
   remaining: [number, number][];
   highlight: [number, number][] | null;
@@ -49,6 +50,7 @@ export default function NavMapView(props: Props) {
   return (
     <>
     <MapSurface
+      mapRef={props.mapRef}
       style={StyleSheet.absoluteFill}
       mapStyle={mapStyle}
       logo={false}
