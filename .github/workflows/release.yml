@@ -188,7 +188,7 @@ jobs:
         run: |
           APK=$(ls apk/roadassist-*.apk | head -1)
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
-          APK_CERT=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/SHA-256 digest/{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          APK_CERT=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/.*SHA-256 digest: *//p' | head -1 | tr -d '[:space:]:' | tr 'A-F' 'a-f')
           RPK_CERT=$(openssl x509 -in companion/sign/release/certificate.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
           echo "APK: $APK_CERT"
           echo "RPK: $RPK_CERT"
