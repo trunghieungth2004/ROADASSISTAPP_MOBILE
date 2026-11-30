@@ -7,6 +7,37 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-30
+
+### Added
+
+- Real Xiaomi Wearable SDK bridge for the Redmi Watch 6 companion, including
+  navigation payloads, junction snapshots, hazard relay and watch log
+  forwarding.
+- Watch panel in More with connection, install, permission and open-on-watch
+  status, plus captured watch logs and Mi Fitness firmware-log instructions.
+- Diagnostic RPK build with tap-to-test checks for baseline rendering, compass
+  subscription, compass arrow, interconnect and storage.
+
+### Changed
+
+- Watch glance now uses ETA and clock pills with the connection dot on the
+  right, and a phone-derived heading label such as `NW 315°`; the rotating
+  compass arrow and watch compass subscription were removed after the Vela
+  renderer rebooted the watch.
+- Release workflow builds normal and diagnostic companion RPKs, stamps the
+  companion version from the mobile app, and verifies the APK/RPK certificate
+  fingerprint.
+- Mobile release now orchestrates the companion RPK so both use the same
+  release keystore.
+
+### Fixed
+
+- Release APK certificate fingerprint parsing now accepts the runner's
+  `apksigner` output format.
+- Watch bridge AAR packaging uses the extracted Xiaomi SDK JAR so
+  `:app:assembleRelease` can build the bridge-enabled APK.
+
 ## [0.5.0] - 2026-11-21
 
 ### Added
