@@ -32,6 +32,12 @@ export default function AboutScreen() {
   }, []));
   const version = installedVersion();
   const build = Application.nativeBuildVersion ?? null;
+  const versionLower = (version ?? "").toLowerCase();
+  const isBeta = versionLower.includes("-beta");
+  const isAlpha = versionLower.includes("-alpha");
+  const isPreview = isBeta || isAlpha;
+  const channelLabel = isBeta ? t.more.channelBeta : isAlpha ? t.more.channelAlpha : t.more.channelStable;
+  const channelColor = isBeta ? "#b45309" : isAlpha ? "#7c3aed" : theme.success;
   async function onCheckUpdates(): Promise<void> {
     if (updateChecking) return;
     setUpdateChecking(true);
@@ -59,6 +65,14 @@ export default function AboutScreen() {
         <MaterialIcons name="smartphone" size={20} color={theme.primary} />
         <Text style={[styles.listText, {color: theme.text}]}>{t.more.appVersion}</Text>
         <Text style={[styles.listValue, {color: theme.muted}]}>{version ?? t.more.diagNone}</Text>
+      </View>
+      <View style={[styles.divider, {backgroundColor: theme.divider}]} />
+      <View style={styles.listRow}>
+        <MaterialIcons name="science" size={20} color={theme.primary} />
+        <Text style={[styles.listText, {color: theme.text}]}>{t.more.channel}</Text>
+        <View style={[styles.channelPill, {backgroundColor: channelColor}]}>
+          <Text style={styles.channelText}>{channelLabel}</Text>
+        </View>
       </View>
       {build ? (
         <>
@@ -88,6 +102,7 @@ export default function AboutScreen() {
             </View>
             <Text style={[styles.appName, {color: theme.text}]}>RoadAssist</Text>
             <Text style={[styles.tagline, {color: theme.muted}]}>{t.more.tagline}</Text>
+            {isPreview ? <Text style={[styles.previewNote, {color: channelColor}]}>{t.more.betaNote}</Text> : null}
           </View>
         </View>
         {Platform.OS === "android" ? (
@@ -148,6 +163,9 @@ const styles = StyleSheet.create({
   listRow: {flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16},
   listText: {flex: 1, fontSize: 15, fontWeight: "500"},
   listValue: {fontSize: 13},
+  channelPill: {borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10},
+  channelText: {color: "#fff", fontSize: 11, fontWeight: "700"},
+  previewNote: {fontSize: 12, fontWeight: "600", textAlign: "center"},
   divider: {height: 1, marginHorizontal: 16},
   credits: {fontSize: 12, textAlign: "center", paddingHorizontal: 16},
 });

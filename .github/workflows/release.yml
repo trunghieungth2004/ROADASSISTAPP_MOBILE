@@ -3,7 +3,14 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - beta
   workflow_dispatch:
+    inputs:
+      companion_ref:
+        description: "Companion repo ref (defaults to main for tags, the current branch otherwise)"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -122,7 +129,8 @@ jobs:
           files: roadassist-*.apk
           fail_on_unmatched_files: true
           generate_release_notes: true
-          make_latest: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
   build-watch-rpk:
     needs: build-apk
     runs-on: ubuntu-latest
@@ -131,6 +139,7 @@ jobs:
       ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      COMPANION_CHANNEL: ${{ (startsWith(github.ref, 'refs/tags/') && (contains(github.ref_name, '-') && 'beta' || 'stable')) || github.ref_name }}
     steps:
       - name: Checkout mobile
         uses: actions/checkout@v4
@@ -141,7 +150,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: trunghieungth2004/ROADASSIST_COMPANION
-          ref: main
+          ref: ${{ inputs.companion_ref || (startsWith(github.ref, 'refs/tags/') && (contains(github.ref_name, '-') && 'beta' || 'main') || github.ref_name) }}
           path: companion
 
       - name: Download APK artifact

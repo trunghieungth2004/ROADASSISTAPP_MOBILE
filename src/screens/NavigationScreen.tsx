@@ -63,7 +63,6 @@ type Props = {
   onExit: () => void;
   onCheckedIn: () => void;
   onTicketCancelled: () => void;
-  onOpenWatch: () => void;
 };
 
 export default function NavigationScreen() {
@@ -121,12 +120,11 @@ export default function NavigationScreen() {
       onExit={onExit}
       onCheckedIn={onCheckedIn}
       onTicketCancelled={onTicketCancelled}
-      onOpenWatch={() => navigation.navigate("Watch" as never)}
     />
   );
 }
 
-function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, width, vehicleId, vehicleType, checkIn, ticketId, onExit, onCheckedIn, onTicketCancelled, onOpenWatch}: Props) {
+function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, width, vehicleId, vehicleType, checkIn, ticketId, onExit, onCheckedIn, onTicketCancelled}: Props) {
   useKeepAwake();
   useEffect(() => {
     void warmAudio();
@@ -147,7 +145,8 @@ function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, wid
   const confirmSnackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aliveRef = useRef(true);
   const nav = useNavTracking({token, lang, t, dest, stops, width, vehicleType, initialRoute, seed, speak: voice.speak, resolveVoice: voice.resolveVoice});
-  useWatchBridge({nav, voice, t, onExit});
+  const [watchOn, setWatchOn] = useState(false);
+  const watch = useWatchBridge({nav, voice, t, onExit, enabled: watchOn});
   const startCoord = initialRoute.geometry.coordinates[0];
   const initialCenter: [number, number] = startCoord ? [startCoord[0], startCoord[1]] : [seed.lng, seed.lat];
   const [listOpen, setListOpen] = useState(false);
@@ -565,7 +564,6 @@ function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, wid
         hasPos={nav.pos !== null}
         onExit={onExit}
         onOpenList={() => setListOpen(true)}
-        onOpenWatch={onOpenWatch}
         onHeight={setHeaderH}
       />
       {topCards.length > 0 ? (
@@ -664,6 +662,16 @@ function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, wid
       </FabColumn>
       <Fab theme={theme} label={t.flag.reportTitle} disabled={!nav.pos} onPress={() => nav.pos && setReportAt({lat: nav.pos.lat, lng: nav.pos.lng})} style={{position: "absolute", left: 12, top: insets.top + 88}}>
         <MaterialIcons name="add-alert" size={22} color={nav.pos ? theme.primary : theme.muted} />
+      </Fab>
+      <Fab
+        theme={theme}
+        variant={watchOn && watch.connected ? "primary" : "paper"}
+        label={!watch.connected ? t.watch.disconnected : watchOn ? t.watch.stopNav : t.watch.startNav}
+        disabled={!watch.connected}
+        onPress={() => setWatchOn((value) => !value)}
+        style={{position: "absolute", right: 12, top: insets.top + 88}}
+      >
+        <MaterialIcons name="watch" size={22} color={!watch.connected ? theme.muted : watchOn ? "#fff" : theme.primary} />
       </Fab>
       {nav.error ?? voiceError ?? fetchError ? (
         <Snack message={nav.error ?? voiceError ?? fetchError} severity="error" bottom={bottomH + insets.bottom + SNACK_GAP * 2} dangerColor={theme.danger} onHide={() => { nav.clearError(); setVoiceError(null); setFetchError(null); }} />

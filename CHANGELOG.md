@@ -7,6 +7,28 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0-beta.1] - 2026-11-30
+
+### Added
+
+- Beta release channel with the channel and build number shown in About,
+  including a beta-only testing warning.
+- Watch navigation toggle on the navigation screen, opposite the
+  report-hazard button; it is disabled when no watch is connected.
+- Explicit watch pause/end handling, so stopping watch navigation clears the
+  watch card instead of leaving stale guidance.
+- Phone mute state is now synced to the watch mute icon.
+- Beta-only DIAG entry on the watch detail screen for opening the diagnostic
+  page without replacing the normal app.
+
+### Changed
+
+- Watch navigation no longer starts automatically. The phone prepares the
+  bridge, but navigation is sent only after the watch button is enabled.
+- Beta builds are produced from the `beta` branch and are published only as
+  pre-releases or workflow artifacts; stable releases remain tagged from
+  `main`.
+
 ## [0.5.1] - 2026-11-30
 
 ### Added

@@ -1,4 +1,4 @@
-import {useEffect, useRef} from "react";
+import {useEffect, useRef, useState} from "react";
 import type {MapRef} from "@maplibre/maplibre-react-native";
 import {addWatchConnectionListener, addWatchMessageListener, WatchBridge} from "watch-bridge";
 import {isFlagWarning, isHazardZone, isWidthBlock, type RouteStep} from "../../api/routes";
@@ -33,6 +33,7 @@ type Options = {
   voice: VoiceLike;
   t: Strings;
   onExit: () => void;
+  enabled: boolean;
 };
 
 type WatchPayload = {
@@ -47,6 +48,7 @@ type WatchPayload = {
   nextToGo?: number;
   speedKmh?: number | null;
   headingDeg?: number | null;
+  muted?: boolean;
   etaSec?: number | null;
   remainingMeters?: number;
   rerouting: boolean;
@@ -117,7 +119,7 @@ function hazardAhead(nav: NavLike, progressMeters: number): {id: string; type: "
   return ahead[0] ?? null;
 }
 
-export function useWatchBridge({nav, voice, t, onExit}: Options): void {
+export function useWatchBridge({nav, voice, t, onExit, enabled}: Options): {connected: boolean} {
   const navRef = useRef(nav);
   const voiceRef = useRef(voice);
   const tRef = useRef(t);
@@ -127,6 +129,9 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
   tRef.current = t;
   onExitRef.current = onExit;
 
+  const [connected, setConnected] = useState(false);
+  const connectedRef = useRef(false);
+  const bootstrapRef = useRef<(() => Promise<void>) | null>(null);
   const seqRef = useRef(0);
   const enabledRef = useRef(false);
   const lastSentRef = useRef(0);
@@ -140,6 +145,15 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
     mountedRef.current = true;
     let messageSub: {remove: () => void} | null = null;
     let connectionSub: {remove: () => void} | null = null;
+
+    void WatchBridge.getNodeId()
+      .then((id) => {
+        if (!mountedRef.current) return;
+        const next = !!id;
+        connectedRef.current = next;
+        setConnected(next);
+      })
+      .catch(() => undefined);
 
     const sendSnapshot = (key: string): boolean => {
       const cached = snapshotRef.current;
@@ -200,7 +214,7 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
     };
 
     const sendNow = (): void => {
-      if (!mountedRef.current || !enabledRef.current) return;
+      if (!mountedRef.current || !enabledRef.current || !connectedRef.current) return;
       const now = Date.now();
       if (now - lastSentRef.current < SEND_MIN_GAP_MS) return;
       lastSentRef.current = now;
@@ -239,6 +253,7 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
         nextToGo,
         speedKmh: speed,
         headingDeg,
+        muted: voiceRef.current.muted,
         etaSec,
         remainingMeters: remaining,
         rerouting: current.rerouting,
@@ -257,12 +272,14 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
       try {
         logWatch("permission-request");
         const granted = await WatchBridge.requestPermission();
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || !enabledRef.current) return;
         logWatch("permission-result", {granted});
         if (!granted) return;
-        enabledRef.current = true;
+        connectedRef.current = true;
+        setConnected(true);
         try {
           const installed = await WatchBridge.isWatchAppInstalled();
+          if (!mountedRef.current || !enabledRef.current) return;
           logWatch("watch-app-installed", {installed});
           if (installed) await WatchBridge.launchWatchApp("pages/index");
         } catch (error) {
@@ -271,7 +288,6 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
         }
         sendNow();
       } catch (error) {
-        enabledRef.current = false;
         logWatch("bootstrap-failed", String(error));
       }
     };
@@ -328,16 +344,14 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
       }
     });
     connectionSub = addWatchConnectionListener((event) => {
-      enabledRef.current = !!event?.connected;
+      const next = !!event?.connected;
+      connectedRef.current = next;
+      setConnected(next);
       logWatch("connection", event);
-      if (event?.connected) {
-        sendNow();
-        const key = currentKeyRef.current;
-        if (key) sendSnapshot(key);
-      }
+      if (next && enabledRef.current) sendNow();
     });
 
-    void bootstrap();
+    bootstrapRef.current = bootstrap;
     const interval = setInterval(sendNow, SEND_INTERVAL_MS);
     return () => {
       mountedRef.current = false;
@@ -345,7 +359,20 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
       clearInterval(interval);
       messageSub?.remove();
       connectionSub?.remove();
-      void WatchBridge.disconnect().catch(() => undefined);
+      void WatchBridge.send({v: 1, type: "end"})
+        .catch(() => undefined)
+        .finally(() => WatchBridge.disconnect().catch(() => undefined));
     };
   }, []);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+    if (!enabled) {
+      void WatchBridge.send({v: 1, type: "end"}).catch(() => undefined);
+      return;
+    }
+    void bootstrapRef.current?.();
+  }, [enabled]);
+
+  return {connected};
 }
