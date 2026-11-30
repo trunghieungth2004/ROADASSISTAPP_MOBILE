@@ -43,6 +43,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
   steps: ReturnType<typeof maneuverSteps>;
   stepProg: number[];
   arrowRotate: number;
+  headingRef: MutableRefObject<{value: number; ts: number} | null>;
   cameraRef: MutableRefObject<CameraRef | null>;
   mapRef: MutableRefObject<MapRef | null>;
   next: {kind: string; street: string | undefined; toGo: number} | null;
@@ -660,6 +661,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
     steps,
     stepProg,
     arrowRotate,
+    headingRef,
     cameraRef,
     mapRef,
     next: next ? {kind: next.kind, street: nextStreet, toGo: nextToGo} : null,

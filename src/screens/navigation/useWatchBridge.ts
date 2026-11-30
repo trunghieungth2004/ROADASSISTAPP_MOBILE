@@ -22,6 +22,7 @@ type NavLike = {
   arrived: boolean;
   rerouting: boolean;
   speedKmh: number | null;
+  headingRef: {current: {value: number; ts: number} | null};
   route: {warnings?: unknown[]; hazards?: unknown[]};
   mapRef: {current: MapRef | null};
   rerouteForConfirm: () => Promise<boolean>;
@@ -45,6 +46,7 @@ type WatchPayload = {
   nextStreet?: string;
   nextToGo?: number;
   speedKmh?: number | null;
+  headingDeg?: number | null;
   etaSec?: number | null;
   remainingMeters?: number;
   rerouting: boolean;
@@ -212,6 +214,10 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
       const nextToGo = nextStep ? Math.max(0, current.stepProg[idx + 1] - progressMeters) : undefined;
       const remaining = progress?.remainingMeters;
       const speed = current.speedKmh;
+      const heading = current.headingRef.current;
+      const headingDeg = heading && now - heading.ts < 15000 && Number.isFinite(heading.value)
+        ? Math.round(((heading.value % 360) + 360) % 360)
+        : null;
       const etaSec = remaining !== undefined && speed !== null && speed > 1 ? remaining / (speed / 3.6) : undefined;
       const steps = current.steps.slice(Math.max(0, idx), Math.max(0, idx) + 4).map((s, i) => ({
         kind: s.kind,
@@ -232,6 +238,7 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
         nextStreet: nextStep?.street,
         nextToGo,
         speedKmh: speed,
+        headingDeg,
         etaSec,
         remainingMeters: remaining,
         rerouting: current.rerouting,
