@@ -7,7 +7,7 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.6.0-beta.2] - 2026-11-30
+## [0.6.0-beta.3] - 2026-11-30
 
 ### Added
 
@@ -37,6 +37,12 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   autolinking, so the phone app can find them at runtime.
 - The Watch screen now reaches the Xiaomi wearable SDK instead of failing with
   the missing native module error.
+- Removed the Watch screen connection feedback loop that flooded Mi Fitness
+  with thousands of `getConnectedNodes` calls; connection events now update
+  state without recursively refreshing.
+- Watch node discovery retries every four seconds while disconnected, shows
+  bridge errors separately from a missing Mi Fitness node, and does not request
+  Xiaomi permission until a node exists.
 
 ## [0.5.1] - 2026-11-30
 

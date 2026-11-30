@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {Pressable, ScrollView, StyleSheet, View} from "react-native";
 import {MaterialIcons} from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
@@ -31,7 +31,10 @@ export default function WatchScreen() {
   const [permission, setPermission] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [logs, setLogs] = useState<WatchLogEntry[]>(() => getWatchLogs());
+  const refreshingRef = useRef(false);
+  const lastConnectedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     navigation.setOptions({title: t.watch.title});
@@ -40,24 +43,38 @@ export default function WatchScreen() {
   useEffect(() => subscribeWatchLogs(setLogs), []);
 
   const refresh = useCallback(async (): Promise<void> => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     try {
       const id = await WatchBridge.getNodeId();
       setNodeId(id);
+      setBridgeError(null);
       if (!id) {
         setInstalled(null);
         return;
       }
       const appInstalled = await WatchBridge.isWatchAppInstalled().catch(() => null);
       setInstalled(appInstalled);
-    } catch {
+    } catch (error) {
       setNodeId(null);
       setInstalled(null);
+      setBridgeError(errorText(error));
+    } finally {
+      refreshingRef.current = false;
     }
   }, []);
 
   useFocusEffect(useCallback(() => {
     void refresh();
   }, [refresh]));
+
+  useEffect(() => {
+    if (nodeId) return undefined;
+    const timer = setInterval(() => {
+      void refresh();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [nodeId, refresh]);
 
   useEffect(() => {
     const messageSub = addWatchMessageListener((event) => {
@@ -82,7 +99,15 @@ export default function WatchScreen() {
     });
     const connectionSub = addWatchConnectionListener((event) => {
       pushWatchLog(`[WatchBridge] connection ${JSON.stringify(event)}`);
-      void refresh();
+      const next = !!event?.connected;
+      if (lastConnectedRef.current === next) return;
+      lastConnectedRef.current = next;
+      if (next) {
+        void refresh();
+      } else {
+        setNodeId(null);
+        setInstalled(null);
+      }
     });
     return () => {
       messageSub.remove();
@@ -90,10 +115,30 @@ export default function WatchScreen() {
     };
   }, [refresh]);
 
+  const ensureNode = async (): Promise<string | null> => {
+    try {
+      const id = await WatchBridge.getNodeId();
+      if (!id) {
+        setBridgeError(null);
+        setNotice({text: t.watch.connectFirst, error: true});
+        return null;
+      }
+      setBridgeError(null);
+      return id;
+    } catch (error) {
+      const message = errorText(error);
+      setBridgeError(message);
+      setNotice({text: `${t.watch.bridgeError} ${message}`, error: true});
+      return null;
+    }
+  };
+
   const onGrant = async (): Promise<void> => {
     if (busy) return;
     setBusy(true);
     try {
+      const id = await ensureNode();
+      if (!id) return;
       const granted = await WatchBridge.requestPermission();
       setPermission(granted);
       setNotice({text: granted ? t.watch.granted : t.watch.permissionDenied, error: !granted});
@@ -109,6 +154,8 @@ export default function WatchScreen() {
     if (busy) return;
     setBusy(true);
     try {
+      const id = await ensureNode();
+      if (!id) return;
       const granted = await WatchBridge.requestPermission();
       setPermission(granted);
       if (!granted) {
@@ -197,6 +244,8 @@ export default function WatchScreen() {
               <Text style={[styles.secondaryText, {color: theme.text}]}>{t.watch.diagnostics}</Text>
             </Pressable>
           </View>
+          {bridgeError ? <Text style={[styles.warning, {color: theme.danger}]}>{t.watch.bridgeError} {bridgeError}</Text> : null}
+          {!connected ? <Text style={[styles.warning, {color: theme.muted}]}>{t.watch.connectHint}</Text> : null}
           {installed === false ? <Text style={[styles.warning, {color: theme.danger}]}>{t.watch.notInstalledHint}</Text> : null}
         </View>
 
