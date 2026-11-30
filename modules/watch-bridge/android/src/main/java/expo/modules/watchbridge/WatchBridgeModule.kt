@@ -41,12 +41,15 @@ class WatchBridgeModule : Module() {
       }) { id ->
         try {
           val bytes = JSONObject(payload).toString().toByteArray(Charsets.UTF_8)
+          if (bytes.size > 1024) Log.i("WatchBridge", "send ${bytes.size} bytes")
           Wearable.getMessageApi(ctx).sendMessage(id, bytes)
             .addOnSuccessListener { promise.resolve(null) }
             .addOnFailureListener { error ->
+              Log.w("WatchBridge", "sendMessage failed", error)
               promise.reject("E_WATCH_SEND", error.message ?: "sendMessage failed", error)
             }
         } catch (error: Exception) {
+          Log.w("WatchBridge", "sendMessage encode failed", error)
           promise.reject("E_WATCH_SEND", error.message ?: "sendMessage failed", error)
         }
       }
@@ -136,6 +139,7 @@ class WatchBridgeModule : Module() {
             onMissing()
           } else {
             nodeId = node.id
+            Log.i("WatchBridge", "node ${node.id} ${node.name}")
             sendEvent("connection", mapOf("connected" to true, "name" to node.name))
             block(node.id)
           }
@@ -171,6 +175,7 @@ class WatchBridgeModule : Module() {
             return@addOnSuccessListener
           }
           nodeId = node.id
+          Log.i("WatchBridge", "resolved node ${node.id} ${node.name}")
           sendEvent("connection", mapOf("connected" to true, "name" to node.name))
           if (!requestPermission) {
             promise.resolve(node.id)
@@ -180,6 +185,7 @@ class WatchBridgeModule : Module() {
             .requestPermission(node.id, Permission.DEVICE_MANAGER, Permission.NOTIFY)
             .addOnSuccessListener { granted ->
               val manager = granted.any { it.name == Permission.DEVICE_MANAGER.name }
+              Log.i("WatchBridge", "permission granted=${granted.joinToString { it.name }}")
               promise.resolve(manager)
             }
             .addOnFailureListener { error ->
@@ -209,6 +215,7 @@ class WatchBridgeModule : Module() {
           nodeId = node.id
           val next = OnMessageReceivedListener { _, bytes ->
             try {
+              Log.i("WatchBridge", "message ${bytes.size} bytes")
               val text = String(bytes, Charsets.UTF_8)
               sendEvent("message", mapOf("data" to text))
             } catch (error: Exception) {
@@ -218,6 +225,7 @@ class WatchBridgeModule : Module() {
           Wearable.getMessageApi(ctx).addListener(node.id, next)
             .addOnSuccessListener {
               listener = next
+              Log.i("WatchBridge", "listener added ${node.name}")
               sendEvent("connection", mapOf("connected" to true, "name" to node.name))
             }
             .addOnFailureListener { error ->

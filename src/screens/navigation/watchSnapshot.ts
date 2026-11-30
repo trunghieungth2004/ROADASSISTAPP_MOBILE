@@ -35,7 +35,10 @@ export async function captureJunctionSnapshot(
   at: [number, number] | undefined,
 ): Promise<JunctionSnapshot | null> {
   const map = mapRef.current;
-  if (!map) return null;
+  if (!map) {
+    console.warn("[WatchSnapshot] no map ref");
+    return null;
+  }
 
   try {
     const [fileUri, projected] = await Promise.all([
@@ -44,7 +47,10 @@ export async function captureJunctionSnapshot(
     ]);
 
     const size = await imageSize(fileUri);
-    if (size.width < 2 || size.height < 2) return null;
+    if (size.width < 2 || size.height < 2) {
+      console.warn("[WatchSnapshot] invalid image size", size);
+      return null;
+    }
 
     const cropWidth = Math.min(size.width, MAX_CROP_WIDTH);
     const cropHeight = Math.min(size.height, Math.round((cropWidth * TARGET_HEIGHT) / TARGET_WIDTH));
@@ -69,9 +75,19 @@ export async function captureJunctionSnapshot(
       compress: 0.5,
       format: SaveFormat.JPEG,
     });
-    if (!result.base64) return null;
+    if (!result.base64) {
+      console.warn("[WatchSnapshot] no base64 result");
+      return null;
+    }
+    console.log("[WatchSnapshot] ok", {
+      bytes: result.base64.length,
+      width: result.width,
+      height: result.height,
+      crop: {originX: Math.round(originX), originY: Math.round(originY), cropWidth: Math.round(cropWidth), cropHeight: Math.round(cropHeight)},
+    });
     return {data: result.base64, width: result.width, height: result.height};
-  } catch {
+  } catch (error) {
+    console.warn("[WatchSnapshot] failed", error);
     return null;
   }
 }

@@ -123,3 +123,90 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: true
           make_latest: true
+  build-watch-rpk:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout mobile
+        uses: actions/checkout@v4
+        with:
+          path: mobile
+
+      - name: Checkout companion
+        uses: actions/checkout@v4
+        with:
+          repository: trunghieungth2004/ROADASSIST_COMPANION
+          ref: main
+          path: companion
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: roadassist-apk
+          path: apk
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Stamp companion version
+        run: |
+          VERSION=$(node -p "require('./mobile/app.json').expo.version")
+          echo "Companion version: $VERSION"
+          cd companion
+          COMPANION_VERSION="$VERSION" node scripts/stamp-version.mjs
+
+      - name: Restore release signing material
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/roadassist-release.keystore
+          chmod 600 /tmp/roadassist-release.keystore
+          ROADASSIST_RELEASE_KEYSTORE=/tmp/roadassist-release.keystore \
+          ANDROID_STORE_PASSWORD="$ANDROID_STORE_PASSWORD" \
+          ANDROID_KEY_ALIAS="$ANDROID_KEY_ALIAS" \
+          ANDROID_KEY_PASSWORD="$ANDROID_KEY_PASSWORD" \
+          ./companion/scripts/make-release-pem.sh
+
+      - name: Build release RPK
+        working-directory: companion
+        run: |
+          npm ci
+          npm run release
+
+      - name: Verify APK and RPK certificates match
+        run: |
+          APK=$(ls apk/roadassist-*.apk | head -1)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          APK_CERT=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/SHA-256 digest/{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          RPK_CERT=$(openssl x509 -in companion/sign/release/certificate.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+          echo "APK: $APK_CERT"
+          echo "RPK: $RPK_CERT"
+          test "$APK_CERT" = "$RPK_CERT"
+
+      - name: Name companion artifact
+        run: |
+          TAG="${GITHUB_REF_NAME:-manual}"
+          cp companion/dist/*.rpk "roadassist-companion-${TAG}.rpk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roadassist-companion-rpk
+          path: roadassist-companion-*.rpk
+
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: roadassist-companion-*.rpk
+          fail_on_unmatched_files: true

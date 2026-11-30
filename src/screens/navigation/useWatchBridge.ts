@@ -62,6 +62,7 @@ type Snapshot = {
   height: number;
 };
 
+const DEBUG = true;
 const SEND_INTERVAL_MS = 1000;
 const SEND_MIN_GAP_MS = 450;
 const SNAPSHOT_TRIGGER_METERS = 350;
@@ -70,6 +71,11 @@ const HAZARD_RANGE_METERS = 700;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function logWatch(event: string, detail?: unknown): void {
+  if (!DEBUG) return;
+  console.log(`[WatchBridge] ${event}`, detail ?? "");
 }
 
 function junctionKey(idx: number, step: RouteStep | null, stepProg: number[]): string {
@@ -120,7 +126,11 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
 
     const sendSnapshot = (key: string): boolean => {
       const cached = snapshotRef.current;
-      if (!cached || cached.key !== key) return false;
+      if (!cached || cached.key !== key) {
+        logWatch("snap-miss", {key});
+        return false;
+      }
+      logWatch("snap-resend", {key, bytes: cached.data.length});
       void WatchBridge.send({
         v: 1,
         type: "snap",
@@ -128,7 +138,7 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
         data: cached.data,
         width: cached.width,
         height: cached.height,
-      }).catch(() => undefined);
+      }).catch((error) => logWatch("snap-send-failed", String(error)));
       return true;
     };
 
@@ -145,13 +155,18 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
       const step = current.steps[idx];
       if (!step) return;
 
+      logWatch("snap-capture-start", {key, toGo: Math.round(toGo), force});
       snapshotInFlightRef.current = true;
       void captureJunctionSnapshot(current.mapRef, step.at)
         .then((snapshot) => {
           if (!mountedRef.current || !snapshot) {
-            if (!snapshot) snapshotFailedAtRef.current = Date.now();
+            if (!snapshot) {
+              snapshotFailedAtRef.current = Date.now();
+              logWatch("snap-capture-failed", {key});
+            }
             return;
           }
+          logWatch("snap-capture-ok", {key, bytes: snapshot.data.length, width: snapshot.width, height: snapshot.height});
           snapshotRef.current = {key, ...snapshot};
           void WatchBridge.send({
             v: 1,
@@ -160,7 +175,7 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
             data: snapshot.data,
             width: snapshot.width,
             height: snapshot.height,
-          }).catch(() => undefined);
+          }).catch((error) => logWatch("snap-send-failed", String(error)));
         })
         .finally(() => {
           snapshotInFlightRef.current = false;
@@ -212,25 +227,30 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
         hazardMeters: hazard ? Math.round(hazard.meters) : undefined,
         steps
       };
-      void WatchBridge.send(payload).catch(() => undefined);
+      void WatchBridge.send(payload).catch((error) => logWatch("nav-send-failed", String(error)));
       if (snapKey) captureJunction(idx, snapKey, toGo, false);
     };
 
     const bootstrap = async (): Promise<void> => {
       try {
+        logWatch("permission-request");
         const granted = await WatchBridge.requestPermission();
         if (!mountedRef.current) return;
+        logWatch("permission-result", {granted});
         if (!granted) return;
         enabledRef.current = true;
         try {
           const installed = await WatchBridge.isWatchAppInstalled();
+          logWatch("watch-app-installed", {installed});
           if (installed) await WatchBridge.launchWatchApp("pages/index");
-        } catch {
+        } catch (error) {
           // The watch app may not be installed yet; messages still work once it is.
+          logWatch("watch-app-check-failed", String(error));
         }
         sendNow();
-      } catch {
+      } catch (error) {
         enabledRef.current = false;
+        logWatch("bootstrap-failed", String(error));
       }
     };
 
@@ -239,12 +259,19 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
       let key = "";
       try {
         const parsed: unknown = JSON.parse(data);
+        if (isRecord(parsed) && parsed.type === "log") {
+          const event = typeof parsed.event === "string" ? parsed.event : "log";
+          logWatch(`watch:${event}`, parsed.detail);
+          return;
+        }
         if (isRecord(parsed) && parsed.type === "cmd" && typeof parsed.action === "string") action = parsed.action;
         if (isRecord(parsed) && typeof parsed.key === "string") key = parsed.key;
-      } catch {
+      } catch (error) {
+        logWatch("message-parse-failed", String(error));
         return;
       }
       if (!action) return;
+      logWatch("command", {action, key});
       const current = navRef.current;
       const currentVoice = voiceRef.current;
       const strings = tRef.current;
@@ -273,10 +300,14 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
     };
 
     messageSub = addWatchMessageListener((event) => {
-      if (typeof event?.data === "string") handleCommand(event.data);
+      if (typeof event?.data === "string") {
+        logWatch("message", {bytes: event.data.length});
+        handleCommand(event.data);
+      }
     });
     connectionSub = addWatchConnectionListener((event) => {
       enabledRef.current = !!event?.connected;
+      logWatch("connection", event);
       if (event?.connected) {
         sendNow();
         const key = currentKeyRef.current;
@@ -288,6 +319,7 @@ export function useWatchBridge({nav, voice, t, onExit}: Options): void {
     const interval = setInterval(sendNow, SEND_INTERVAL_MS);
     return () => {
       mountedRef.current = false;
+      logWatch("cleanup");
       clearInterval(interval);
       messageSub?.remove();
       connectionSub?.remove();
