@@ -16,6 +16,7 @@ type Props = {
   hasPos: boolean;
   onExit: () => void;
   onOpenList: () => void;
+  onOpenWatch: () => void;
   onHeight?: (h: number) => void;
 };
 
@@ -46,6 +47,9 @@ export default function NavHeader(props: Props) {
             </View>
           ) : null}
         </View>
+        <Pressable style={[styles.circleBtn, {borderColor: theme.border}]} onPress={props.onOpenWatch} accessibilityRole="button" accessibilityLabel={props.t.watch.title}>
+          <MaterialIcons name="watch" size={22} color={theme.text} />
+        </Pressable>
         <Pressable style={[styles.circleBtn, {borderColor: theme.border}]} onPress={props.onOpenList} accessibilityRole="button" accessibilityLabel={props.t.nav.turnList}>
           <MaterialIcons name="list" size={22} color={theme.text} />
         </Pressable>

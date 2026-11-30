@@ -307,6 +307,11 @@ export default function MoreScreen() {
             
           </Pressable>
           <View style={[styles.divider, {backgroundColor: theme.divider}]} />
+          <Pressable style={styles.listRow} onPress={() => navigation.navigate("Watch" as never)} accessibilityRole="button" accessibilityLabel={t.watch.title}>
+            <MaterialIcons name="watch" size={20} color={theme.primary} />
+            <Text style={[styles.listText, {color: theme.text}]}>{t.watch.title}</Text>
+          </Pressable>
+          <View style={[styles.divider, {backgroundColor: theme.divider}]} />
           <Pressable style={styles.listRow} onPress={() => navigation.navigate("About" as never)} accessibilityRole="button" accessibilityLabel={t.more.about}>
             <MaterialIcons name="info" size={20} color={theme.primary} />
             <Text style={[styles.listText, {color: theme.text}]}>{t.more.about}</Text>

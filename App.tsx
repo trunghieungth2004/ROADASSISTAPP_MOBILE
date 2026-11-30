@@ -14,6 +14,7 @@ import {themeForMode} from "./src/theme";
 import Tabs from "./src/navigation/Tabs";
 import NavigationScreen from "./src/screens/NavigationScreen";
 import DiagnosticsScreen from "./src/screens/DiagnosticsScreen";
+import WatchScreen from "./src/screens/WatchScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
 import AboutScreen from "./src/screens/AboutScreen";
 import PermissionsScreen from "./src/screens/PermissionsScreen";
@@ -199,6 +200,7 @@ function ThemedApp() {
                     <Stack.Screen name="Tabs" component={Tabs} options={{headerShown: false}} />
                     <Stack.Screen name="Navigation" component={NavigationScreen} options={{headerShown: false, gestureEnabled: false}} />
                     <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} />
+                    <Stack.Screen name="Watch" component={WatchScreen} />
                     <Stack.Screen name="Settings" component={SettingsScreen} />
                     <Stack.Screen name="About" component={AboutScreen} />
                     <Stack.Screen name="Permissions" component={PermissionsScreen} />

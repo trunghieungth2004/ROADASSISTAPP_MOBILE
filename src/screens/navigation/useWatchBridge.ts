@@ -6,6 +6,7 @@ import type {RouteProgress} from "../../services/navigation";
 import {formatDist} from "./navUtils";
 import type {Strings} from "../../i18n/en";
 import {captureJunctionSnapshot} from "./watchSnapshot";
+import {pushWatchLog} from "./watchLog";
 
 type VoiceLike = {
   muted: boolean;
@@ -75,7 +76,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function logWatch(event: string, detail?: unknown): void {
   if (!DEBUG) return;
-  console.log(`[WatchBridge] ${event}`, detail ?? "");
+  let detailText = "";
+  if (detail !== undefined && detail !== null) {
+    if (typeof detail === "string") {
+      detailText = ` ${detail}`;
+    } else {
+      try {
+        detailText = ` ${JSON.stringify(detail)}`;
+      } catch {
+        detailText = ` ${String(detail)}`;
+      }
+    }
+  }
+  const line = `[WatchBridge] ${event}${detailText}`;
+  pushWatchLog(line);
+  console.log(line);
 }
 
 function junctionKey(idx: number, step: RouteStep | null, stepProg: number[]): string {

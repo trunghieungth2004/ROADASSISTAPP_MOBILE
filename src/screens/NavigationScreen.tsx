@@ -63,6 +63,7 @@ type Props = {
   onExit: () => void;
   onCheckedIn: () => void;
   onTicketCancelled: () => void;
+  onOpenWatch: () => void;
 };
 
 export default function NavigationScreen() {
@@ -120,11 +121,12 @@ export default function NavigationScreen() {
       onExit={onExit}
       onCheckedIn={onCheckedIn}
       onTicketCancelled={onTicketCancelled}
+      onOpenWatch={() => navigation.navigate("Watch" as never)}
     />
   );
 }
 
-function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, width, vehicleId, vehicleType, checkIn, ticketId, onExit, onCheckedIn, onTicketCancelled}: Props) {
+function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, width, vehicleId, vehicleType, checkIn, ticketId, onExit, onCheckedIn, onTicketCancelled, onOpenWatch}: Props) {
   useKeepAwake();
   useEffect(() => {
     void warmAudio();
@@ -563,6 +565,7 @@ function NavigationContent({t, lang, token, initialRoute, dest, seed, stops, wid
         hasPos={nav.pos !== null}
         onExit={onExit}
         onOpenList={() => setListOpen(true)}
+        onOpenWatch={onOpenWatch}
         onHeight={setHeaderH}
       />
       {topCards.length > 0 ? (

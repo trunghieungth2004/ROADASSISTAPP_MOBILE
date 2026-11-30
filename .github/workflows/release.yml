@@ -183,6 +183,13 @@ jobs:
         run: |
           npm ci
           npm run release
+          cp dist/*.rpk ../roadassist-main-raw.rpk
+
+      - name: Build diagnostic RPK
+        working-directory: companion
+        run: |
+          npm run build:diag
+          cp dist/roadassist-diag.rpk ../roadassist-diag-raw.rpk
 
       - name: Verify APK and RPK certificates match
         run: |
@@ -197,12 +204,14 @@ jobs:
       - name: Name companion artifact
         run: |
           TAG="${GITHUB_REF_NAME:-manual}"
-          cp companion/dist/*.rpk "roadassist-companion-${TAG}.rpk"
+          cp roadassist-main-raw.rpk "roadassist-companion-${TAG}.rpk"
+          cp roadassist-diag-raw.rpk "roadassist-diag-${TAG}.rpk"
+          rm -f roadassist-main-raw.rpk roadassist-diag-raw.rpk
 
       - uses: actions/upload-artifact@v4
         with:
           name: roadassist-companion-rpk
-          path: roadassist-companion-*.rpk
+          path: roadassist-*.rpk
 
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
