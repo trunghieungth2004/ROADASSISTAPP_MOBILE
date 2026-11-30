@@ -11,9 +11,10 @@ android {
   defaultConfig {
     versionCode 1
     versionName "0.1.0"
+    consumerProguardFiles 'consumer-rules.pro'
   }
 }
 
 dependencies {
-  implementation files('libs/xms-wearable-lib_1.4_release.aar')
+  implementation files('libs/xms-wearable-lib_1.4_release.jar')
 }
