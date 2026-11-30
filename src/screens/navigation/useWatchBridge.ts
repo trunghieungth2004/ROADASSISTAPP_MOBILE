@@ -21,6 +21,7 @@ type NavLike = {
   progress: RouteProgress | null;
   arrived: boolean;
   rerouting: boolean;
+  rerouteFailed: boolean;
   speedKmh: number | null;
   headingRef: {current: {value: number; ts: number} | null};
   route: {warnings?: unknown[]; hazards?: unknown[]};
@@ -52,6 +53,7 @@ type WatchPayload = {
   etaSec?: number | null;
   remainingMeters?: number;
   rerouting: boolean;
+  rerouteFailed?: boolean;
   arrived: boolean;
   snapKey?: string;
   hazardId?: string;
@@ -257,6 +259,7 @@ export function useWatchBridge({nav, voice, t, onExit, enabled}: Options): {conn
         etaSec,
         remainingMeters: remaining,
         rerouting: current.rerouting,
+        rerouteFailed: current.rerouteFailed,
         arrived: current.arrived,
         snapKey: snapKey || undefined,
         hazardId: hazard?.id,

@@ -36,6 +36,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
   following: boolean;
   arrived: boolean;
   rerouting: boolean;
+  rerouteFailed: boolean;
   error: string | null;
   clearError: () => void;
   notice: string | null;
@@ -70,6 +71,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
   const [progress, setProgress] = useState<RouteProgress | null>(null);
   const [following, setFollowing] = useState(true);
   const [arrived, setArrived] = useState(false);  const [rerouting, setRerouting] = useState(false);
+  const [rerouteFailed, setRerouteFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [streets, setStreets] = useState<Record<number, string>>({});
@@ -170,6 +172,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
     const id = (seqRef.current += 1);
     reroutingRef.current = true;
     setRerouting(true);
+    setRerouteFailed(false);
     void playEventSound("reroute");
     speak(t.nav.rerouting);
     try {
@@ -194,7 +197,10 @@ export function useNavTracking(opts: NavTrackingOpts): {
       setStreets({});
       return changed;
     } catch (err) {
-      if (seqRef.current === id) setError(toMessage(err));
+      if (seqRef.current === id) {
+        setError(toMessage(err));
+        setRerouteFailed(true);
+      }
       return false;
     } finally {
       if (seqRef.current === id) {
@@ -654,6 +660,7 @@ export function useNavTracking(opts: NavTrackingOpts): {
     following,
   arrived,
   rerouting,
+  rerouteFailed,
   error,
   clearError,
     notice,

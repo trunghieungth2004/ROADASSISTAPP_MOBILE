@@ -7,7 +7,7 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.6.0-beta.1] - 2026-11-30
+## [0.6.0-beta.2] - 2026-11-30
 
 ### Added
 
@@ -20,6 +20,8 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Phone mute state is now synced to the watch mute icon.
 - Beta-only DIAG entry on the watch detail screen for opening the diagnostic
   page without replacing the normal app.
+- Watch rerouting state with a dedicated recalculating overlay, a failure
+  notice, and automatic return to the turn card when the new route arrives.
 
 ### Changed
 
@@ -28,6 +30,13 @@ and releases use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Beta builds are produced from the `beta` branch and are published only as
   pre-releases or workflow artifacts; stable releases remain tagged from
   `main`.
+
+### Fixed
+
+- Registered the WatchBridge and NavNotification native modules with Expo
+  autolinking, so the phone app can find them at runtime.
+- The Watch screen now reaches the Xiaomi wearable SDK instead of failing with
+  the missing native module error.
 
 ## [0.5.1] - 2026-11-30
 
